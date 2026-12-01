@@ -93,7 +93,8 @@ class DestinationSesClient(private val sesClientFactory: SesClientFactory) {
                 val rawMessage = RawMessage(ByteBuffer.wrap(outputStream.toByteArray()))
                 val rawEmailRequest = SendRawEmailRequest(rawMessage)
                 val response = SecurityAccess.doPrivileged { client.sendRawEmail(rawEmailRequest) }
-                log.info("$LOG_PREFIX:Email-SES:$referenceId status:$response")
+                log.info("$LOG_PREFIX:Email-SES:$referenceId sent")
+                log.debug("$LOG_PREFIX:Email-SES:$referenceId status:$response")
                 DestinationMessageResponse(RestStatus.OK.status, "Success:${response.messageId}")
             } else {
                 DestinationMessageResponse(
