@@ -497,8 +497,7 @@ object SendMessageActionHelper {
                     var overallStatusText = firstStatus.deliveryStatus.statusText
                     emailRecipientStatus.forEach {
                         val status = it.deliveryStatus
-                        log.info("$LOG_PREFIX:Legacy email:statusCode=${status.statusCode}")
-                        log.debug("$LOG_PREFIX:Legacy email:statusText=${status.statusText}")
+                        log.info("$LOG_PREFIX:Legacy email:statusCode=${status.statusCode}, statusText=${status.statusText}")
                         if (overallStatus != status.statusCode) {
                             overallStatus = RestStatus.MULTI_STATUS.status.toString()
                             overallStatusText = "Errors"
@@ -680,8 +679,7 @@ object SendMessageActionHelper {
         var overallStatusText = firstStatus.deliveryStatus.statusText
         emailRecipientStatus.forEach {
             val status = it.deliveryStatus
-            log.info("$LOG_PREFIX:${email.emailAccountID}:statusCode=${status.statusCode}")
-            log.debug("$LOG_PREFIX:${email.emailAccountID}:statusText=${status.statusText}")
+            log.info("$LOG_PREFIX:${email.emailAccountID}:statusCode=${status.statusCode}, statusText=${status.statusText}")
             if (overallStatus != status.statusCode) {
                 overallStatus = RestStatus.MULTI_STATUS.status.toString()
                 overallStatusText = "Errors"
