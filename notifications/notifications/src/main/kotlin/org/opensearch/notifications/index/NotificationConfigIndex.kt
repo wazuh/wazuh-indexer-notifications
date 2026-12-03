@@ -345,7 +345,7 @@ internal object NotificationConfigIndex : ConfigOperations {
             sdkClient.searchDataObjectAsync(searchRequest).whenComplete(it)
         }
         val result = NotificationConfigSearchResult(request.fromIndex.toLong(), response, searchHitParser)
-        log.info(
+        log.debug(
             "$LOG_PREFIX:getAllNotificationConfigs from:${request.fromIndex}, maxItems:${request.maxItems}," +
                 " sortField:${request.sortField}, sortOrder=${request.sortOrder}, filters=${request.filterParams}" +
                 " retCount:${result.objectList.size}, totalCount:${result.totalHits}"

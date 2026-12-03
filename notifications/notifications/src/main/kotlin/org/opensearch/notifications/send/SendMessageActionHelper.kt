@@ -768,7 +768,8 @@ object SendMessageActionHelper {
     ): DestinationMessageResponse {
         return try {
             val status = CoreProvider.core.sendMessage(destination, message, referenceId)
-            log.info("$LOG_PREFIX:sendMessage:statusCode=${status.statusCode}, statusText=${status.statusText}")
+            log.info("$LOG_PREFIX:sendMessage:statusCode=${status.statusCode}")
+            log.debug("$LOG_PREFIX:sendMessage:statusText=${status.statusText}")
             status
         } catch (exception: Exception) {
             log.warn("sendMessage Exception:$exception")
@@ -815,7 +816,7 @@ object SendMessageActionHelper {
      * @return map of config id to [NotificationConfigDocInfo]
      */
     private suspend fun getAllConfigs(configIds: Set<String>): Map<String, NotificationConfigDocInfo?> {
-        log.info("$LOG_PREFIX:getAllConfigs-get $configIds")
+        log.debug("$LOG_PREFIX:getAllConfigs-get $configIds")
         val configDocs = configOperations.getNotificationConfigs(configIds)
         val configMap = mutableMapOf<String, NotificationConfigDocInfo?>()
         configIds.forEach { configMap[it] = null }
@@ -833,7 +834,7 @@ object SendMessageActionHelper {
      * @return map of config id to [NotificationConfigDocInfo]
      */
     private suspend fun getSingleConfig(configId: String): Map<String, NotificationConfigDocInfo?> {
-        log.info("$LOG_PREFIX:getSingleConfig-get $configId")
+        log.debug("$LOG_PREFIX:getSingleConfig-get $configId")
         val configDoc = configOperations.getNotificationConfig(configId)
         return mapOf(configId to configDoc)
     }

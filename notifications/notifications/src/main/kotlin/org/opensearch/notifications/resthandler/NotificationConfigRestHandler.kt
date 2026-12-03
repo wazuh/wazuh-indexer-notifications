@@ -215,7 +215,7 @@ internal class NotificationConfigRestHandler : PluginBaseHandler() {
             .filter { ConfigQueryHelper.FILTER_PARAMS.contains(it.key) }
             .map { Pair(it.key, request.param(it.key)) }
             .toMap()
-        log.info(
+        log.debug(
             "$LOG_PREFIX:executeGetRequest from:$fromIndex, maxItems:$maxItems," +
                 " sortField:$sortField, sortOrder=$sortOrder, filters=$filterParams"
         )

@@ -372,7 +372,7 @@ object ConfigIndexingActions {
      * @return [GetNotificationConfigResponse]
      */
     suspend fun get(request: GetNotificationConfigRequest, user: User?): GetNotificationConfigResponse {
-        log.info("$LOG_PREFIX:NotificationConfig-get $request")
+        log.debug("$LOG_PREFIX:NotificationConfig-get $request")
         userAccess.validateUser(user)
         return when (request.configIds.size) {
             0 -> getAll(request, user)
@@ -388,7 +388,7 @@ object ConfigIndexingActions {
      * @return [GetNotificationConfigResponse]
      */
     private suspend fun info(configId: String, user: User?): GetNotificationConfigResponse {
-        log.info("$LOG_PREFIX:NotificationConfig-info $configId")
+        log.debug("$LOG_PREFIX:NotificationConfig-info $configId")
         val configDoc = operations.getNotificationConfig(configId)
         configDoc
             ?: run {
@@ -416,7 +416,7 @@ object ConfigIndexingActions {
      * @return [GetNotificationConfigResponse]
      */
     private suspend fun info(configIds: Set<String>, user: User?): GetNotificationConfigResponse {
-        log.info("$LOG_PREFIX:NotificationConfig-info $configIds")
+        log.debug("$LOG_PREFIX:NotificationConfig-info $configIds")
         val configDocs = operations.getNotificationConfigs(configIds)
         if (configDocs.size != configIds.size) {
             val mutableSet = configIds.toMutableSet()
@@ -460,7 +460,7 @@ object ConfigIndexingActions {
      * @return [GetNotificationConfigResponse]
      */
     private suspend fun getAll(request: GetNotificationConfigRequest, user: User?): GetNotificationConfigResponse {
-        log.info("$LOG_PREFIX:NotificationConfig-getAll")
+        log.debug("$LOG_PREFIX:NotificationConfig-getAll")
         val searchResult = operations.getAllNotificationConfigs(
             userAccess.getSearchAccessInfo(user),
             request
@@ -475,7 +475,7 @@ object ConfigIndexingActions {
      * @return [GetChannelListResponse]
      */
     suspend fun getChannelList(request: GetChannelListRequest, user: User?): GetChannelListResponse {
-        log.info("$LOG_PREFIX:getChannelList $request")
+        log.debug("$LOG_PREFIX:getChannelList $request")
         userAccess.validateUser(user)
         val supportedChannelListString = getSupportedChannelList().joinToString(",")
         val filterParams = mapOf(

@@ -60,7 +60,10 @@ internal class SendTestNotificationAction @Inject constructor(
             channelIds,
             object : ActionListener<SendNotificationResponse> {
                 override fun onResponse(sendNotificationResponse: SendNotificationResponse) {
-                    log.info("$LOG_PREFIX:SendTestNotificationAction-send:${sendNotificationResponse.notificationEvent}")
+                    val statusCodes = sendNotificationResponse.notificationEvent.statusList
+                        .joinToString { "${it.configId}:${it.deliveryStatus?.statusCode}" }
+                    log.info("$LOG_PREFIX:SendTestNotificationAction-send:statusCodes=[$statusCodes]")
+                    log.debug("$LOG_PREFIX:SendTestNotificationAction-send:${sendNotificationResponse.notificationEvent}")
                     listener.onResponse(sendNotificationResponse)
                 }
 
