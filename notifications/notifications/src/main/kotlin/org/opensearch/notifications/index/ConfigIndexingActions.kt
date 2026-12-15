@@ -89,26 +89,6 @@ object ConfigIndexingActions {
     }
 
     @Suppress("UnusedPrivateMember")
-    private fun validateActiveConfig(activeResponse: ActiveResponse, user: User?) {
-        require(activeResponse.type == "stateful" || activeResponse.type == "stateless") {
-            "Wrong ActiveResponse type. Should be either stateful or stateless"
-        }
-        require(activeResponse.location == "local" || activeResponse.location == "defined-agent" || activeResponse.location == "all") {
-            "Wrong ActiveResponse location. Should be either local, defined-agent, or all"
-        }
-        if (activeResponse.location == "defined-agent") {
-            require(activeResponse.agentId?.matches(Regex("^\\d+$")) == true) {
-                "agentId must contain only numeric characters when location is defined-agent"
-            }
-        }
-        if (activeResponse.type == "stateful") {
-            require((activeResponse.statefulTimeout ?: 0) > 0) {
-                "statefulTimeout must be greater than 0 for stateful type"
-            }
-        }
-    }
-
-    @Suppress("UnusedPrivateMember")
     private fun validateSnsConfig(sns: Sns, user: User?) {
         // TODO: URL validation with rules
     }
@@ -194,7 +174,38 @@ object ConfigIndexingActions {
 
     @Suppress("UnusedPrivateMember")
     private fun validateActiveResponseConfig(activeResponse: ActiveResponse, user: User?) {
-        // TODO: validation with rules
+        val error = activeResponseConfigError(activeResponse)
+        require(error == null) { error.toString() }
+    }
+
+    /**
+     * Check whether the manager can act on an active response channel.
+     *
+     * The manager discards a response whose `stateful_timeout` is negative, whatever its type. For
+     * `defined-agent` it hands the response to the agent whose id is the channel's `agent_id` verbatim,
+     * and agents ask for their responses with their id zero-padded to three digits, starting at `001`,
+     * so any other spelling of an id is never picked up.
+     *
+     * @param activeResponse the channel's active response configuration
+     * @return why the manager cannot act on the channel, or null if it can
+     */
+    internal fun activeResponseConfigError(activeResponse: ActiveResponse): String? {
+        val statefulTimeout = activeResponse.statefulTimeout
+        if (statefulTimeout != null && statefulTimeout < 0) {
+            return "stateful_timeout must not be negative, got [$statefulTimeout]"
+        }
+        val agentId = activeResponse.agentId
+        if (activeResponse.location != "defined-agent" || agentId.isNullOrEmpty()) {
+            return null
+        }
+        val canonical = agentId.trimStart('0').padStart(3, '0')
+        return when {
+            canonical == "000" ->
+                "agent_id [$agentId] is not an agent: active responses run on agents, whose ids start at [001]"
+            agentId != canonical ->
+                "agent_id [$agentId] is not the id the manager lists the agent with: use [$canonical]"
+            else -> null
+        }
     }
 
     private suspend fun validateConfig(config: NotificationConfig, user: User?) {

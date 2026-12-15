@@ -42,6 +42,7 @@ import org.opensearch.core.rest.RestStatus
 import org.opensearch.core.xcontent.ToXContent
 import org.opensearch.notifications.CoreProvider
 import org.opensearch.notifications.NotificationPlugin.Companion.LOG_PREFIX
+import org.opensearch.notifications.index.ConfigIndexingActions
 import org.opensearch.notifications.index.ConfigOperations
 import org.opensearch.notifications.metrics.Metrics
 import org.opensearch.notifications.model.NotificationConfigDocInfo
@@ -309,6 +310,17 @@ object SendMessageActionHelper {
         }
         val docId = parts[0]
         val indexName = parts[1]
+
+        val configError = ConfigIndexingActions.activeResponseConfigError(activeResponse)
+        if (configError != null) {
+            log.warn("$LOG_PREFIX:sendActiveResponseMessage Refusing active response for docId=$docId indexName=$indexName: $configError")
+            return eventStatus.copy(
+                deliveryStatus = DeliveryStatus(
+                    RestStatus.BAD_REQUEST.status.toString(),
+                    "Active response not queued: $configError"
+                )
+            )
+        }
 
         return try {
             // Preserve the full wazuh object from the source document so the active response event
