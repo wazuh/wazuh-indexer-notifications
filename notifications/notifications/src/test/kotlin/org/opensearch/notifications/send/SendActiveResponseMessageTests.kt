@@ -257,6 +257,54 @@ internal class SendActiveResponseMessageTests {
         assertNull(SendMessageActionHelper.missingActiveResponseTarget("local", mapOf("agent" to mapOf("id" to 1))))
     }
 
+    @Test
+    fun `stored channel with a negative stateful_timeout is refused before the source document is read`() {
+        val message = refusedSend(channelConfig("all", null, statefulTimeout = -5))
+
+        assertTrue(message.contains("stateful_timeout must not be negative"), "was: $message")
+    }
+
+    @Test
+    fun `stored defined-agent channel with an id the manager does not list is refused before the source document is read`() {
+        val reasons = mapOf("1" to "use [001]", "0512" to "use [512]", "000" to "is not an agent")
+
+        for ((agentId, reason) in reasons) {
+            val message = refusedSend(channelConfig("defined-agent", agentId))
+
+            assertTrue(message.contains(reason), "agent_id $agentId, was: $message")
+        }
+    }
+
+    @Test
+    fun `stateless channel with a positive stateful_timeout is still queued and keeps it`() {
+        coEvery { configOperations.getNotificationConfig(channelId) } returns
+            channelConfig("all", null, statefulTimeout = 600)
+        stubAlert(alertWithAgent("001"))
+
+        val response = runSend()
+
+        assertEquals(
+            RestStatus.OK.status.toString(),
+            response.notificationEvent.statusList.single().deliveryStatus?.statusCode
+        )
+        assertEquals(600, (queuedWazuhObject()["active_response"] as Map<*, *>)["stateful_timeout"])
+    }
+
+    /** Sends through [channel] and returns the refusal, after checking that nothing was read or queued. */
+    private fun refusedSend(channel: NotificationConfigDocInfo): String {
+        coEvery { configOperations.getNotificationConfig(channelId) } returns channel
+        stubAlert(alertWithAgent("001"))
+
+        val exception = assertFailsWith<OpenSearchStatusException> { runSend() }
+
+        assertEquals(RestStatus.BAD_REQUEST, exception.status())
+        val message = exception.message!!
+        assertTrue(message.contains("Active response not queued"), "was: $message")
+        verify(exactly = 0) { client.get(any<GetRequest>()) }
+        verify(exactly = 0) { bulkIndexer.add(any()) }
+        return message
+    }
+
     private fun alertWithAgent(agentId: String): Map<String, Any?> = mapOf(
         "@timestamp" to "2026-09-08T10:00:00Z",
         "wazuh" to mapOf("agent" to mapOf("id" to agentId, "name" to "agent-$agentId"))
@@ -300,9 +348,15 @@ internal class SendActiveResponseMessageTests {
         }
     }
 
-    private fun channelConfig(location: String, agentId: String?): NotificationConfigDocInfo {
+    private fun channelConfig(
+        location: String,
+        agentId: String?,
+        type: String = "stateless",
+        statefulTimeout: Int? = null
+    ): NotificationConfigDocInfo {
         val activeResponse = ActiveResponse(
-            type = "stateless",
+            type = type,
+            statefulTimeout = statefulTimeout,
             executable = "block-ip",
             location = location,
             agentId = agentId
